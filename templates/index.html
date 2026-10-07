@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Eğitim Takip & Sınav Sistemi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.nav-btn').forEach(el => {
+            el.classList.remove('bg-indigo-600', 'text-white', 'shadow-md');
+            el.classList.add('text-gray-600', 'hover:bg-gray-100');
+        });
+        const targetTab = document.getElementById(tabId);
+        if(targetTab) targetTab.classList.remove('hidden');
+        const targetBtn = document.getElementById('btn-' + tabId);
+        if(targetBtn) {
+            targetBtn.classList.remove('text-gray-600', 'hover:bg-gray-100');
+            targetBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
+        }
+        localStorage.setItem('activeTab', tabId);
+    }
+
+    window.onload = function() {
+        // 1. Sekme ayarları
+        {% if selected_student or test_result %}
+        switchTab('tab-ogrenci');
+        {% else %}
+        const savedTab = localStorage.getItem('activeTab') || 'tab-ogrenci';
+        switchTab(savedTab);
+        {% endif %}
+
+        // 2. KESİN ÇÖZÜM: URL'de 'error' kelimesi var mı diye tarayıcı kendi kontrol eder
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('error')) {
+            alert("⚠️ Hata: Lütfen bilgileri eksiksiz, boşluksuz ve kurallara uygun (en az 3 karakter) giriniz!");
+        }
+    };
+</script>
+</head>
+<body class="bg-gray-100 font-sans antialiased">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sol Kenar Çubuğu -->
+        <aside class="w-72 bg-white border-r border-gray-200 flex flex-col justify-between hidden md:flex">
+            <div class="p-6">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="bg-indigo-600 text-white p-2.5 rounded-xl font-bold text-lg">📚</div>
+                    <div>
+                        <h1 class="font-bold text-gray-900 leading-tight">Eğitim Takip</h1>
+                        <p class="text-xs text-indigo-600 font-medium">Oturum: {{ current_user }} ({{ current_role }})</p>
+                    </div>
+                </div>
+
+                <nav class="space-y-2">
+                    <button onclick="switchTab('tab-ogrenci')" id="btn-tab-ogrenci" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-gray-600 hover:bg-gray-100">
+                        👥 Öğrenci Dosyaları
+                    </button>
+                    <button onclick="switchTab('tab-kitap')" id="btn-tab-kitap" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-gray-600 hover:bg-gray-100">
+                        📖 Kitaplar & Kazanımlar
+                    </button>
+                    <button onclick="switchTab('tab-yanlis')" id="btn-tab-yanlis" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-gray-600 hover:bg-gray-100">
+                        🎯 Yanlış Havuzu
+                    </button>
+                    <button onclick="switchTab('tab-cizelge')" id="btn-tab-cizelge" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-gray-600 hover:bg-gray-100">
+                        📅 Otomatik Çizelge
+                    </button>
+                </nav>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex items-center justify-between">
+                <span class="text-xs text-gray-400">v3.1 Admin & Role Auth</span>
+                <a href="/logout" class="text-xs bg-rose-50 text-rose-600 hover:bg-rose-100 px-3 py-1.5 rounded-lg font-medium transition">Çıkış Yap</a>
+            </div>
+        </aside>
+
+        <!-- Sağ Ana İçerik -->
+        <main class="flex-1 flex flex-col overflow-y-auto">
+            <div class="p-8 max-w-5xl w-full mx-auto space-y-6">
+
+                <!-- KİRMIZI HATA UYARI KUTUSU (Banner) -->
+                {% if error %}
+                <div class="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl flex items-center justify-between shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">⚠️</span>
+                        <span class="text-sm font-medium">Hata: Lütfen bilgileri eksiksiz, boşluksuz ve kurallara uygun (en az 3 karakter) giriniz!</span>
+                    </div>
+                    <a href="/dashboard" class="text-xs bg-rose-100 hover:bg-rose-200 text-rose-700 px-3 py-1.5 rounded-xl font-bold transition">Kapat</a>
+                </div>
+                {% endif %}
+
+                <!-- SEKME 1: ÖĞRENCİ DOSYALARI -->
+                <div id="tab-ogrenci" class="tab-content space-y-6">
+                    {% if current_role == 'admin' %}
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <h2 class="text-lg font-bold text-gray-800 mb-4">Yeni Öğrenci Dosyası Aç (Admin)</h2>
+                        <form action="/add_student" method="post" class="flex gap-3">
+                            <input type="text" name="full_name" placeholder="Öğrenci Adı Soyadı" required class="border border-gray-300 p-3 rounded-xl flex-1 focus:outline-none">
+                            <button type="submit" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-indigo-700">Dosya Aç</button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <h2 class="text-lg font-bold text-gray-800 mb-4">Veli ve Öğretmen Şifre Tanımlama (Admin)</h2>
+                        <form action="/add_user" method="post" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <input type="text" name="username" placeholder="Kullanıcı Adı" required class="border border-gray-300 p-3 rounded-xl">
+                            <input type="password" name="password" placeholder="Şifre" required class="border border-gray-300 p-3 rounded-xl">
+                            <select name="role" class="border border-gray-300 p-3 rounded-xl">
+                                <option value="teacher">Öğretmen</option>
+                                <option value="parent">Veli</option>
+                            </select>
+                            <button type="submit" class="bg-emerald-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-emerald-700">Yetki Ver</button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 md:col-span-1 space-y-3">
+                            <h2 class="text-lg font-bold text-gray-800 mb-2">Öğrenci Listesi</h2>
+                            <div class="space-y-2">
+                                {% for student in students %}
+                                <div class="flex items-center justify-between p-2 rounded-xl border transition {% if selected_student and selected_student.id == student.id %} bg-indigo-50 border-indigo-300 text-indigo-700 font-semibold {% else %} bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100 {% endif %}">
+                                    <a href="/student/{{ student.id }}" class="flex-1 truncate px-2">
+                                        {{ student.full_name }}
+                                    </a>
+                                    {% if current_role == 'admin' %}
+                                    <form action="/delete_student/{{ student.id }}" method="post" onsubmit="return confirm('Silmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="text-xs bg-rose-100 text-rose-600 hover:bg-rose-200 px-2.5 py-1.5 rounded-lg font-medium transition">Sil</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                                {% else %}
+                                <p class="text-sm text-gray-500 text-center py-4">Kayıtlı öğrenci yok.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 md:col-span-2">
+                            {% if selected_student %}
+                            <div class="space-y-6">
+                                <div class="border-b pb-4 flex justify-between items-center">
+                                    <h2 class="text-xl font-bold text-gray-900">📂 {{ selected_student.full_name }} - Dosyası</h2>
+                                    <a href="/dashboard" class="text-xs text-gray-500 hover:underline">Kapat</a>
+                                </div>
+
+                                {% if test_result is not none %}
+                                <div class="bg-purple-50 border border-purple-200 p-4 rounded-xl space-y-3">
+                                    <h3 class="font-bold text-purple-900">✨ Özel Test ({{ test_result|length }} Soru)</h3>
+                                    {% if test_result %}
+                                    <ul class="space-y-1 text-xs text-purple-800">
+                                        {% for tq in test_result %}
+                                        <li>• Soru ID: {{ tq.id }} | Ünite: {{ tq.unit_name }} | Kazanım: {{ tq.outcome_code }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% else %}
+                                    <p class="text-xs text-purple-700">Aktif yanlış soru yok.</p>
+                                    {% endif %}
+                                    <a href="/student/{{ selected_student.id }}" class="inline-block text-xs text-purple-600 underline font-medium">Kapat</a>
+                                </div>
+                                {% endif %}
+
+                                <div>
+                                    <h3 class="font-semibold text-gray-800 text-sm mb-2">Aktif Yanlış Soru Havuzu</h3>
+                                    {% if student_wrongs %}
+                                    <ul class="space-y-2 mb-4">
+                                        {% for w in student_wrongs %}
+                                        <li class="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs flex justify-between items-center">
+                                            <span>Kaynak: <b>{{ w.source }}</b> | Soru ID: {{ w.question_id }}</span>
+                                            <span class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded">Bekliyor</span>
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                    <div class="flex gap-3">
+                                        <form action="/generate_custom_test/{{ selected_student.id }}" method="post" class="flex-1">
+                                            <button type="submit" class="w-full bg-purple-600 text-white py-2.5 rounded-xl text-xs font-medium hover:bg-purple-700 transition">Test Oluştur</button>
+                                        </form>
+                                        {% if current_role in ['admin', 'teacher'] %}
+                                        <form action="/clear_wrong_pool/{{ selected_student.id }}" method="post" class="flex-1">
+                                            <button type="submit" class="w-full bg-rose-600 text-white py-2.5 rounded-xl text-xs font-medium hover:bg-rose-700 transition">Havuzu Temizle</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                    {% else %}
+                                    <p class="text-xs text-gray-400 py-3 bg-gray-50 rounded-xl text-center border">Aktif yanlış soru yok.</p>
+                                    {% endif %}
+                                </div>
+
+                                <div>
+                                    <h3 class="font-semibold text-gray-800 text-sm mb-2">Tanımlı Çizelge Komutları</h3>
+                                    {% if student_commands %}
+                                    <div class="space-y-2">
+                                        {% for sc in student_commands %}
+                                        <div class="p-2.5 bg-indigo-50 border border-indigo-100 rounded-xl text-xs text-indigo-900">
+                                            <b>{{ sc.subject }}</b> - {{ sc.unit_name }} ({{ sc.question_count_per_day }} soru/gün)
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% else %}
+                                    <p class="text-xs text-gray-400 py-2">Çizelge komutu yok.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="h-full flex flex-col items-center justify-center text-center py-16 text-gray-400 space-y-2">
+                                <span class="text-3xl">👈</span>
+                                <p class="text-sm">İçeriğini görüntülemek için soldan bir öğrenci seçin.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 2: KİTAPLAR -->
+                <div id="tab-kitap" class="tab-content hidden space-y-6">
+                    {% if current_role in ['admin', 'teacher'] %}
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <h2 class="text-lg font-bold text-gray-800 mb-4">Kitap Tanımla</h2>
+                        <form action="/add_book" method="post" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <input type="text" name="title" placeholder="Kitap Adı" required class="border border-gray-300 p-3 rounded-xl">
+                            <input type="text" name="subject" placeholder="Ders" required class="border border-gray-300 p-3 rounded-xl">
+                            <button type="submit" class="bg-indigo-600 text-white px-6 py-3 rounded-xl font-medium">Kaydet</button>
+                        </form>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <h2 class="text-lg font-bold text-gray-800 mb-4">Kazanımlı Soru Ekle</h2>
+                        <form action="/add_question" method="post" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                            <select name="book_id" class="border border-gray-300 p-3 rounded-xl" required>
+                                <option value="">Kitap Seç</option>
+                                {% for book in books %}
+                                <option value="{{ book.id }}">{{ book.title }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="unit_name" placeholder="Ünite" required class="border border-gray-300 p-3 rounded-xl">
+                            <input type="text" name="outcome_code" placeholder="Kazanım (M.8.1.1)" required class="border border-gray-300 p-3 rounded-xl">
+                            <input type="text" name="answer_key" placeholder="Cevap" required class="border border-gray-300 p-3 rounded-xl">
+                            <button type="submit" class="bg-emerald-600 text-white px-6 py-3 rounded-xl font-medium">Ekle</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="bg-white p-8 rounded-2xl text-center text-gray-500">
+                        <p>Bu alana yalnızca Admin ve Öğretmenler erişebilir (Veli Görüntüleme Modu).</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- SEKME 3: YANLIŞ HAVUZU -->
+                <div id="tab-yanlis" class="tab-content hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <h2 class="text-lg font-bold text-gray-800 mb-4">Yanlış / Boş Soru İşaretle (Admin, Öğretmen & Veli)</h2>
+                        <form action="/log_wrong_question" method="post" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <select name="student_id" class="border border-gray-300 p-3 rounded-xl" required>
+                                <option value="">Öğrenci Seç</option>
+                                {% for student in students %}
+                                <option value="{{ student.id }}">{{ student.full_name }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="question_id" class="border border-gray-300 p-3 rounded-xl" required>
+                                <option value="">Soru Seç</option>
+                                {% for q in questions %}
+                                <option value="{{ q.id }}">Soru #{{ q.id }} ({{ q.outcome_code }})</option>
+                                {% endfor %}
+                            </select>
+                            <select name="source" class="border border-gray-300 p-3 rounded-xl">
+                                <option value="Odev">Ödev</option>
+                                <option value="Deneme">Deneme</option>
+                            </select>
+                            <button type="submit" class="bg-amber-600 text-white px-6 py-3 rounded-xl font-medium">Havuza At</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- SEKME 4: ÇİZELGE -->
+                <div id="tab-cizelge" class="tab-content hidden space-y-6">
+                    {% if current_role in ['admin', 'teacher'] %}
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <h2 class="text-lg font-bold text-gray-800 mb-4">Ödev Çizelgesi Komutu</h2>
+                        <form action="/add_schedule_command" method="post" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+                            <select name="student_id" class="border border-gray-300 p-3 rounded-xl" required>
+                                <option value="">Öğrenci</option>
+                                {% for student in students %}
+                                <option value="{{ student.id }}">{{ student.full_name }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="subject" placeholder="Ders" required class="border border-gray-300 p-3 rounded-xl">
+                            <input type="text" name="unit_name" placeholder="Ünite" required class="border border-gray-300 p-3 rounded-xl">
+                            <input type="text" name="book_source" placeholder="Kaynak" required class="border border-gray-300 p-3 rounded-xl">
+                            <input type="number" name="question_count_per_day" placeholder="Günlük Soru" required class="border border-gray-300 p-3 rounded-xl">
+                            <input type="date" name="target_date" required class="border border-gray-300 p-3 rounded-xl">
+                            <button type="submit" class="col-span-full bg-indigo-600 text-white py-3 rounded-xl font-medium">İşle</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="bg-white p-8 rounded-2xl text-center text-gray-500">
+                        <p>Ödev çizelgesi planlama yetkisi Admin ve Öğretmenlere aittir.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+            </div>
+        </main>
+    </div>
+</body>
+</html>
