@@ -23,11 +23,26 @@ FastAPI, SQLAlchemy ve Tailwind CSS kullanılarak geliştirilmiş; güvenlik, ro
 
 ---
 
-## ⚙️ Kurulum Rehberi
+## Kurulum
 
-Projeyi kendi bilgisayarınızda çalıştırmak için aşağıdaki adımları takip edebilirsiniz:
+```bash
+git clone https://github.com/ebrudi/ogrenci-takip-sistemi.git
+cd ogrenci-takip-sistemi
+python -m venv .venv
+```
 
-1. **Repoyu Klonlayın:**
-   ```bash
-   git clone [https://github.com/KULLANICI_ADIN/ogrenci-takip-sistemi.git](https://github.com/KULLANICI_ADIN/ogrenci-takip-sistemi.git)
-   cd ogrenci-takip-sistemi
+Windows PowerShell: `.venv\Scripts\Activate.ps1`
+
+```bash
+pip install -r requirements.txt
+```
+
+Çalıştırmadan önce `main.py` ve `database.py` içindeki ortam değişkenlerini inceleyip kendi `.env` dosyanızı oluşturun. Gizli bilgileri Git'e eklemeyin.
+
+```bash
+uvicorn main:app --reload
+```
+
+Yerel adres: http://127.0.0.1:8000
+
+Bağımlılıkların kurulabilirliği ve güvenlik özellikleri güncel ortamda ayrıca doğrulanmalıdır.
